@@ -15,7 +15,7 @@ Every stage — from behavioral RTL and verification through synthesis, floorpla
 
 > **PDK & NDA Notice**: Proprietary SCL `0.8 µm` PDK files (`.lib`, `.cdl`, `.gds`, DRC rule decks, extracted SPICE/LVS databases) and large simulation binaries/waveforms (`.vcd`, `.vvp`) are excluded via [`.gitignore`](.gitignore) per SCL NDA terms. All original RTL, testbenches, automation scripts, SDC constraints, visual previews, and signoff reports are open-source under the [MIT License](LICENSE).
 
-**Quick Links**: [Architecture](#microarchitecture) · [ISA](#instruction-set-architecture-isa) · [Waveform & Silicon Gallery](#rtl-waveform--silicon-gallery) · [Signoff Metrics](#verification--tape-out-signoff-metrics) · [52-Pad Pinout](#52-pad-chip-pinout-frame5mmx5mm) · [Run Simulation (No PDK)](#try-it-yourself-rtl-simulation-no-pdk-required)
+**Quick Links**: [Theory & Technical Report](TECHNICAL_REPORT.md) · [Architecture](#microarchitecture) · [ISA](#instruction-set-architecture-isa) · [Waveform & Silicon Gallery](#rtl-waveform--silicon-gallery) · [Signoff Metrics](#verification--tape-out-signoff-metrics) · [52-Pad Pinout](#52-pad-chip-pinout-frame5mmx5mm) · [Run Simulation (No PDK)](#try-it-yourself-rtl-simulation-no-pdk-required)
 
 ---
 
@@ -196,5 +196,6 @@ Pico_RISC8/
 ├── config/                   # Yosys, SDC, floorplan, PDN, placement, CTS, routing, RCX & STA scripts
 ├── LICENSE                   # MIT License
 ├── SIGNOFF_REPORT.md         # Detailed signoff timing, power, DRC & LVS report
+├── TECHNICAL_REPORT.md       # Theory-based architecture, ISA, clocking & flow report
 └── run_openlane.sh           # End-to-end 12-stage RTL-to-GDSII flow script
 ```
