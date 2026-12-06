@@ -1,0 +1,9 @@
+2026-12-03 23:25:21 +0530: Starting running SCL C1D Klayout LVS runset on /labroot/OpenLane/Pico_RISC8/9_gds_cdl/OS0356_chip.gds with top cell OS0356
+2026-12-03 23:25:21 +0530: deep mode is enabled.
+2026-12-03 23:25:21 +0530: Netlist file: /labroot/OpenLane/Pico_RISC8/9_gds_cdl/OS0356_chip.cdl
+2026-12-03 23:25:21 +0530: Extracted netlist file: /labroot/OpenLane/Pico_RISC8/10_physical_verification/OS0356_chip_extracted.cir
+2026-12-03 23:25:21 +0530: Final report: /labroot/OpenLane/Pico_RISC8/10_physical_verification/OS0356_chip.lvsdb
+2026-12-03 23:25:28 +0530: LVS Total Run time 7.031809 seconds
+2026-12-03 23:25:30 +0530: ==========================================
+2026-12-03 23:25:30 +0530: INFO : Congratulations! Netlists match.
+2026-12-03 23:25:30 +0530: ==========================================

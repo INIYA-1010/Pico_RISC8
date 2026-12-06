@@ -1,0 +1,17 @@
+WARNING: /labroot/OpenLane/Pico_RISC8/2_tb/tb_pico_risc8_postlay.v:34: $sdf_annotate currently only uses the first two argument.
+[SDF-PASS] SDF Demo init gpio_out = 0x1
+[SDF-PASS] SDF Demo seg_out(1) = 0x6
+[SDF-PASS] SDF Demo Fib step 1 = 0x1
+[SDF-PASS] SDF Demo Fib step 2 = 0x2
+[SDF-PASS] SDF Demo Fib step 3 = 0x3
+[SDF-PASS] SDF Demo Fib(5)+Switch(5) = 0xa
+[SDF-PASS] SDF Demo seg_out(A) = 0x77
+[SDF-PASS] SDF Ext LDI+LDIH gpio_out = 0xa5
+[SDF-PASS] SDF Ext ALU+JZ+SHL+SHR+IN+CMP = 0xc
+[SDF-PASS] SDF Ext flag_z = 0x1
+[SDF-PASS] SDF Ext flag_c = 0x0
+[SDF-PASS] SDF Ext seg_out(C) = 0x39
+[SDF-PASS] SDF Slow idle pc=0 = 0x0
+[SDF-PASS] SDF Step Demo OUT=1 = 0x1
+[SDF-PASS] SDF Step PC=3 = 0x3
+PICO_RISC8_SDF_PASS: ALL TESTS PASSED (errors=0)

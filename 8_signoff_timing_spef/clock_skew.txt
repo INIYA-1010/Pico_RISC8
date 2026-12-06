@@ -1,0 +1,16 @@
+Clock CLK
+ 3.9445 source latency _1106_/C ^
+-2.6877 target latency _1067_/C ^
+ 0.2500 clock uncertainty
+ 0.0000 CRPR
+--------------
+ 1.5069 setup skew
+
+Clock CLK
+ 2.6877 source latency _1067_/C ^
+-3.8378 target latency _1093_/C ^
+-0.3000 clock uncertainty
+ 0.0000 CRPR
+--------------
+-1.4502 hold skew
+

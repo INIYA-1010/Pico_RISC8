@@ -1,0 +1,21 @@
+VCD info: dumpfile /labroot/OpenLane/Pico_RISC8/2_tb/pico_risc8_rtl.vcd opened for output.
+=== Test 1: Built-in Standalone Demo ROM ===
+[PASS] Demo init gpio_out = 0x1
+[PASS] Demo seg_out for 1 = 0x6
+[PASS] Demo Fib step 1 = 0x1
+[PASS] Demo Fib step 2 = 0x2
+[PASS] Demo seg_out for 2 = 0x5b
+[PASS] Demo Fib step 3 = 0x3
+[PASS] Demo Fib(5)+Switch(5) = 0xa
+[PASS] Demo seg_out for A = 0x77
+=== Test 2: External Program (All 16 Instructions) ===
+[PASS] Ext LDI+LDIH gpio_out = 0xa5
+[PASS] Ext ALU+JZ+SHL+SHR+IN+CMP OUT = 0xc
+[PASS] Ext flag_z (from CMP eq) = 0x1
+[PASS] Ext flag_c = 0x0
+[PASS] Ext seg_out for C = 0x39
+=== Test 3: mode_slow=1 + step_btn Single-Step ===
+[PASS] Slow idle pc stays 0 = 0x0
+[PASS] Single-step Demo OUT = 0x1
+[PASS] Single-step PC advanced to 3 = 0x3
+PICO_RISC8_RTL_PASS: ALL TESTS PASSED (errors=0)
