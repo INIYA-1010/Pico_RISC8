@@ -15,7 +15,7 @@ Every stage — from behavioral RTL and verification through synthesis, floorpla
 
 > **PDK & NDA Notice**: Proprietary SCL `0.8 µm` PDK files (`.lib`, `.cdl`, `.gds`, DRC rule decks, extracted SPICE/LVS databases) and large simulation binaries/waveforms (`.vcd`, `.vvp`) are excluded via [`.gitignore`](.gitignore) per SCL NDA terms. All original RTL, testbenches, automation scripts, SDC constraints, visual previews, and signoff reports are open-source under the [MIT License](LICENSE).
 
-**Quick Links**: [Theory & Technical Report](TECHNICAL_REPORT.md) · [Architecture](#microarchitecture) · [ISA](#instruction-set-architecture-isa) · [Waveform & Silicon Gallery](#rtl-waveform--silicon-gallery) · [Signoff Metrics](#verification--tape-out-signoff-metrics) · [52-Pad Pinout](#52-pad-chip-pinout-frame5mmx5mm) · [Run Simulation (No PDK)](#try-it-yourself-rtl-simulation-no-pdk-required)
+**Quick Links**: [Reports Hub](reports/README.md) · [Theory Report](reports/TECHNICAL_REPORT.md) · [Signoff Report](reports/SIGNOFF_REPORT.md) · [Architecture](#microarchitecture) · [ISA](#instruction-set-architecture-isa) · [Waveform & Silicon Gallery](#rtl-waveform--silicon-gallery) · [52-Pad Pinout](#52-pad-chip-pinout-frame5mmx5mm) · [Run Simulation (No PDK)](#try-it-yourself-rtl-simulation-no-pdk-required)
 
 ---
 
@@ -105,7 +105,7 @@ flowchart LR
 
 ## Verification & Tape-Out Signoff Metrics
 
-Full breakdown available in [`SIGNOFF_REPORT.md`](SIGNOFF_REPORT.md).
+Full breakdown available in [`reports/SIGNOFF_REPORT.md`](reports/SIGNOFF_REPORT.md) and the [`reports/`](reports/README.md) hub.
 
 | Stage / Check | Tool | Verified Signoff Result |
 |---|---|---|
@@ -194,8 +194,7 @@ Pico_RISC8/
 ├── 9_gds_cdl/                # Python/KLayout DEF->GDS, CDL->SPICE, chip assembly, MD5 & previews
 ├── 10_physical_verification/ # KLayout DRC & LVS verification logs
 ├── config/                   # Yosys, SDC, floorplan, PDN, placement, CTS, routing, RCX & STA scripts
+├── reports/                  # Technical theory report, signoff summary & indexed report hub
 ├── LICENSE                   # MIT License
-├── SIGNOFF_REPORT.md         # Detailed signoff timing, power, DRC & LVS report
-├── TECHNICAL_REPORT.md       # Theory-based architecture, ISA, clocking & flow report
 └── run_openlane.sh           # End-to-end 12-stage RTL-to-GDSII flow script
 ```
