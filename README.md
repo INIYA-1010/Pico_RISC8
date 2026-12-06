@@ -1,48 +1,53 @@
 # PicoRISC-8 (`OS0356`) — Tape-Out-Ready 8-Bit Custom Harvard RISC Microcontroller
 
-![SCL 0.8um](https://img.shields.io/badge/Process-SCL%200.8%C2%B5m%20CP8D%20(5V)-blue)
+[![RTL Simulation CI](https://github.com/INIYA-1010/Pico_RISC8/actions/workflows/rtl-sim.yml/badge.svg)](https://github.com/INIYA-1010/Pico_RISC8/actions/workflows/rtl-sim.yml)
+![Process](https://img.shields.io/badge/Process-SCL%200.8%C2%B5m%20CP8D%20(5V)-blue)
 ![Silicon ID](https://img.shields.io/badge/Silicon%20ID-OS0356-informational)
-![Die](https://img.shields.io/badge/Package-5mm%20%C3%97%205mm%2052--Pad%20COB-lightgrey)
-![Clock](https://img.shields.io/badge/Signoff%20Clock-33.33%20MHz%20(Fmax%2035.57%20MHz)-brightgreen)
+![Package](https://img.shields.io/badge/Die-5mm%20%C3%97%205mm%2052--Pad%20COB-lightgrey)
+![Signoff](https://img.shields.io/badge/Signoff%20Clock-33.33%20MHz%20(Fmax%2035.57%20MHz)-brightgreen)
 ![DRC](https://img.shields.io/badge/KLayout%20DRC-0%20%2F%2071%20Violations-brightgreen)
 ![LVS](https://img.shields.io/badge/KLayout%20LVS-Clean%20Match-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **PicoRISC-8 (`pico_risc8`)** is a complete **RTL-to-GDSII silicon-ready 8-bit custom Harvard RISC microcontroller** designed for fabrication on the **Semi-Conductor Laboratory (SCL) 0.8 µm CP8D CMOS** process (`5.0 V`, 2-metal `metal1`/`metal2`) inside the standard 52-pad `frame5mmx5mm` (`5 mm × 5 mm`) Chip-On-Board (COB) die.
 
-Every stage — from behavioral RTL and simulation through synthesis, floorplanning, CTS, routing, parasitic extraction, static timing analysis, SDF post-layout verification, full-chip padframe assembly, DRC, and deep-mode LVS — is automated and signoff-clean for Multi-Project Wafer (MPW) tape-out.
+Every stage — from behavioral RTL and verification through synthesis, floorplanning, CTS, routing, parasitic extraction, static timing analysis, SDF post-layout gate simulation, full-chip padframe assembly, DRC, and deep-mode LVS — is automated and signoff-clean for Multi-Project Wafer (MPW) tape-out.
 
-> **PDK & NDA Notice**: Proprietary SCL `0.8 µm` PDK files (`.lib`, `.cdl`, `.gds`, DRC rule decks, extracted SPICE/LVS databases) and large simulation waveforms (`.vcd`, `.vvp`) are excluded via [`.gitignore`](.gitignore) in accordance with SCL NDA terms. All RTL, testbenches, flow scripts, SDC constraints, layout visuals, and signoff reports are included.
+> **PDK & NDA Notice**: Proprietary SCL `0.8 µm` PDK files (`.lib`, `.cdl`, `.gds`, DRC rule decks, extracted SPICE/LVS databases) and large simulation binaries/waveforms (`.vcd`, `.vvp`) are excluded via [`.gitignore`](.gitignore) per SCL NDA terms. All original RTL, testbenches, automation scripts, SDC constraints, visual previews, and signoff reports are open-source under the [MIT License](LICENSE).
+
+**Quick Links**: [Architecture](#microarchitecture) · [ISA](#instruction-set-architecture-isa) · [Waveform & Silicon Gallery](#rtl-waveform--silicon-gallery) · [Signoff Metrics](#verification--tape-out-signoff-metrics) · [52-Pad Pinout](#52-pad-chip-pinout-frame5mmx5mm) · [Run Simulation (No PDK)](#try-it-yourself-rtl-simulation-no-pdk-required)
 
 ---
 
-## Architecture at a Glance
+## Microarchitecture
 
-```text
-                +-------------------+         mode_slow, step_btn, clk, rst_n
-ext_rom_en=0 -> | Built-in Demo ROM |                     |
-                | (16x12 Fibonacci) |                     v
-                +---------+---------+         +-----------------------+
-                          |                   | Single-Clock Enable & |
-                          +--> [MUX] -------->| 2-FF Step Debounce    |
-                          |      |            +-----------+-----------+
-ext_rom_en=1 -> inst_in[11:0]    |                        | cpu_ce
-                                 v                        v
-   pc_addr[5:0] <---- [ 6-bit PC ] <--- next_pc --- [ 2-Cycle FSM ]
-                                                    (FETCH / EXEC)
-                                                          |
-   gpio_in[3:0] ----> [ 8-bit ALU + Z/C Flags ] <---> [ 4 x 8-bit RF (R0..R3) ]
-                                 |
-                                 +---> flag_z, flag_c
-                                 +---> gpio_out[7:0] ---> [ 7-Seg Hex Decoder ] ---> seg_out[6:0]
+```mermaid
+flowchart LR
+    EXT_EN["ext_rom_en"] --> MUX{"Instruction MUX"}
+    ROM["Built-in Demo ROM\n16 x 12-bit Fibonacci"] --> MUX
+    INST_IN["inst_in[11:0]\nExternal Bus"] --> MUX
+
+    CLK["clk / rst_n\nmode_slow / step_btn"] --> CE["Clock Enable &\n2-FF Step Edge Detect"]
+    CE --> FSM["2-Cycle FSM\nFETCH / EXECUTE"]
+    MUX --> IR["IR [11:0] &\nPC [5:0]"]
+    IR -->|"pc_addr[5:0]"| PC_OUT["pc_addr[5:0]"]
+    FSM --> IR
+    FSM --> RF["4 x 8-bit Register File\nR0 .. R3"]
+
+    GPIO_IN["gpio_in[3:0]"] --> ALU["8-bit ALU\nADD SUB AND OR XOR SHL SHR CMP"]
+    RF <--> ALU
+    ALU --> FLAGS["flag_z / flag_c"]
+    RF --> OUTREG["gpio_out[7:0]"]
+    OUTREG --> SEG["7-Seg Hex Decoder\nseg_out[6:0]"]
 ```
 
 ### Key Design Highlights
-- **Custom 12-Bit ISA (16 Instructions)**: Fixed-width instruction decoding (`op[11:8]`, `rd[7:6]`, `rs[5:4]`, `imm4`/`addr6`) for compact hardware (`598` standard cells).
-- **Hazard-Free 2-Cycle Execution**: Alternating `FETCH` / `EXECUTE` FSM (`exec_phase`) eliminates pipeline hazards and fits comfortably inside a 2-metal `0.8 µm` routing budget.
-- **Standalone & Programmable Modes**:
-  - `ext_rom_en = 0`: Boots immediately from an on-chip `16 × 12-bit` Demo ROM computing a live Fibonacci sequence plus `gpio_in[3:0]` switch offset.
-  - `ext_rom_en = 1`: Fetches external instructions via `pc_addr[5:0]` → `inst_in[11:0]`.
-- **Lab Bring-Up Friendly**: Built-in 20-bit slow clock divider (`mode_slow = 1`), synchronized manual single-step edge detector (`step_btn`), 8-bit `gpio_out`, and direct Common-Cathode 7-segment display driver (`seg_out[6:0]`).
+- **Custom 12-Bit ISA (16 Instructions)**: Compact fixed-width decoding (`op[11:8]`, `rd[7:6]`, `rs[5:4]`, `imm4`/`addr6`) synthesizing to just **`598` standard cells** (`84` `DFCL11` FFs).
+- **Hazard-Free 2-Cycle Execution**: Alternating `FETCH` / `EXECUTE` FSM (`exec_phase`) eliminates pipeline forwarding complexity and routes cleanly on 2 metal layers (`metal1` + `metal2`).
+- **Dual Program Execution**:
+  - `ext_rom_en = 0`: Boots stand-alone from the built-in `16 × 12-bit` Demo ROM (Fibonacci sequence + live `gpio_in[3:0]` switch offset).
+  - `ext_rom_en = 1`: Executes external 12-bit programs via `pc_addr[5:0]` → `inst_in[11:0]`.
+- **Lab Bring-Up Ready**: Includes a 20-bit slow clock divider (`mode_slow = 1`), 2-FF synchronized single-step (`step_btn`), 8-bit `gpio_out`, and direct Common-Cathode 7-segment output (`seg_out[6:0]`).
 
 ---
 
@@ -69,28 +74,47 @@ ext_rom_en=1 -> inst_in[11:0]    |                        | cpu_ce
 
 ---
 
-## Silicon Layout & Synthesized Gate Previews
+## RTL Waveform & Silicon Gallery
 
+### RTL Simulation Waveform (Reset & Built-in Fibonacci Execution)
+![PicoRISC-8 Simulation Waveform](2_tb/pico_risc8_waveform.png)
+
+### Physical Layout & Synthesized Logic
 | Full-Chip `OS0356` (`5 mm × 5 mm` COB) | Core Macro `pico_risc8` (`3840 × 3828 µm`) |
 | :---: | :---: |
 | ![OS0356 Full Chip](9_gds_cdl/OS0356_chip.png) | ![PicoRISC-8 Core Zoom](9_gds_cdl/pico_risc8_core_zoom.png) |
 
-| Silicon ID Block (`OS0356_SN`) | Synthesized ALU & Flag Logic | Synthesized Gate View |
+| Silicon ID Block (`OS0356_SN`) | Synthesized ALU & Flag Logic | Synthesized Gate Netlist View |
 | :---: | :---: | :---: |
 | ![OS0356 Silicon ID](9_gds_cdl/OS0356_sn_zoom.png) | ![ALU and Flags](3_synthesis/pico_risc8_alu_flags.png) | ![Gate Zoom](3_synthesis/pico_risc8_gates_zoom.png) |
 
 ---
 
-## Verification & Tape-Out Signoff Metrics ([`SIGNOFF_REPORT.md`](SIGNOFF_REPORT.md))
+## 12-Stage Automated RTL-to-GDSII Flow
+
+```mermaid
+flowchart LR
+    S1["1. Yosys\nSynthesis"] --> S2["2-3. OpenROAD\nFloorplan & PDN"]
+    S2 --> S3["4-6. OpenROAD\nPlace, CTS & Route"]
+    S3 --> S4["7-8. OpenRCX & STA\nSPEF + SDF Signoff"]
+    S4 --> S5["9-10. KLayout\nGDS + frame5mmx5mm"]
+    S5 --> S6["11-12. KLayout & Icarus\nDRC, LVS & SDF Sim"]
+```
+
+---
+
+## Verification & Tape-Out Signoff Metrics
+
+Full breakdown available in [`SIGNOFF_REPORT.md`](SIGNOFF_REPORT.md).
 
 | Stage / Check | Tool | Verified Signoff Result |
 |---|---|---|
 | **RTL Simulation** | Icarus Verilog `11.0` | **`PICO_RISC8_RTL_PASS: ALL TESTS PASSED (errors=0)`** ([`rtl_sim.log`](2_tb/rtl_sim.log)) |
 | **Logic Synthesis** | Yosys `0.9` | **`598` `core_cp8d` cells** (`84` `DFCL11` FFs, area `1669.15`) |
-| **Physical Design** | OpenROAD `26Q4` | Floorplan, PDN, Placement, CTS, Routing (`0` DRT violations) |
+| **Physical Design** | OpenROAD `26Q4` | Floorplan (`3840 × 3828 µm`), PDN, Placement, CTS, Routing (`0` DRT errors) |
 | **Static Timing (SPEF)** | OpenSTA + OpenRCX | `30.00 ns` (`33.33 MHz`): **`WNS = 0.0000 ns`**, **`TNS = 0.0000 ns`**, Setup **`+1.8882 ns`**, Hold **`+0.3755 ns`**, **`Fmax = 35.57 MHz`** |
 | **Design Rule Check (DRV)** | OpenSTA | **`0` violators** (`max_slew`, `max_fanout`, `max_capacitance` all met) |
-| **Power (`33.33 MHz`, `5 V`)** | OpenSTA | **`117.42 mW`** (`54.42 mW` internal, `63.00 mW` switching, `168.1 nW` leakage) |
+| **Power (`33.33 MHz`, `5.0 V`)** | OpenSTA | **`117.42 mW`** (`54.42 mW` internal, `63.00 mW` switching, `168.1 nW` leakage) |
 | **Physical DRC (Core & Chip)** | KLayout `0.30.5` | **`0 / 71` rules violated** (`cp8d_drc.drc` v1.1) |
 | **Physical LVS (Core & Chip)** | KLayout `0.30.5` | **`Congratulations! Netlists match.`** (Deep mode, `0` mismatches) |
 | **Post-Layout SDF Sim** | Icarus Verilog `11.0` | **`PICO_RISC8_SDF_PASS: ALL TESTS PASSED (errors=0)`** ([`sdf_postlay.log`](2_tb/sdf_postlay.log)) |
@@ -99,35 +123,78 @@ ext_rom_en=1 -> inst_in[11:0]    |                        | cpu_ce
 
 ## 52-Pad Chip Pinout (`frame5mmx5mm`)
 
-- **Supply (`8` pads)**: `4 × VDD` (`PVDD01` at `5.0 V`) + `4 × VSS` (`PVSS01` at `0 V`) — one pair per side.
-- **Signal I/Os (`44` pads)**:
-  - **South (`PAD1`–`PAD11`)**: `inst_in[6..11]` (in), `gpio_in[0..3]` (in), `flag_z` (out)
-  - **East (`PAD12`–`PAD22`)**: `gpio_out[0..3]` (out), `seg_out[0..6]` (out)
-  - **North (`PAD23`–`PAD33`)**: `gpio_out[7..4]` (out), `flag_c` (out), `pc_addr[5..0]` (out)
-  - **West (`PAD34`–`PAD44`)**: `clk` (in), `rst_n` (in), `mode_slow` (in), `step_btn` (in), `ext_rom_en` (in), `inst_in[0..5]` (in)
+- **Power & Ground (`8` pads)**: `4 × VDD` (`PVDD01`, `5.0 V`) + `4 × VSS` (`PVSS01`, `0 V`) — one pair on each die edge.
+- **Signal I/Os (`44` pads)**: `inst_in[11:0]` (12), `gpio_in[3:0]` (4), `gpio_out[7:0]` (8), `seg_out[6:0]` (7), `pc_addr[5:0]` (6), `flag_z`, `flag_c`, `clk`, `rst_n`, `mode_slow`, `step_btn`, `ext_rom_en`.
+
+<details>
+<summary><b>Click to expand complete 52-pad COB bonding table</b></summary>
+
+| Side | Pad | Cell | Signal | Direction / Supply |
+|---|---|---|---|---|
+| South | `PAD1`–`PAD6` | `ASPAD00`/`SPAD00` | `inst_in[6..11]` | Input (External Instruction Bus Upper) |
+| South | `Pwr` | `PVSS01` | `VSS` | Ground (`0 V`) |
+| South | `PAD7`–`PAD10` | `ASPAD00`/`SPAD00` | `gpio_in[0..3]` | Input (4-bit User Switch Port) |
+| South | `Pwr` | `PVDD01` | `VDD` | Power (`5.0 V`) |
+| South | `PAD11` | `ASPAD00` | `flag_z` | Output (ALU Zero Flag) |
+| East | `PAD12`–`PAD15` | `SPAD00`/`ASPAD00` | `gpio_out[0..3]` | Output (GPIO Lower Nibble) |
+| East | `Pwr` | `PVSS01` | `VSS` | Ground (`0 V`) |
+| East | `PAD16`–`PAD22` | `SPAD00`/`ASPAD00` | `seg_out[0..6]` | Output (7-Segment `a`..`g`) |
+| East | `Pwr` | `PVDD01` | `VDD` | Power (`5.0 V`) |
+| North | `PAD23`–`PAD26` | `ASPAD00`/`SPAD00` | `gpio_out[7..4]` | Output (GPIO Upper Nibble) |
+| North | `Pwr` | `PVSS01` | `VSS` | Ground (`0 V`) |
+| North | `PAD27` | `ASPAD00` | `flag_c` | Output (ALU Carry Flag) |
+| North | `PAD28`–`PAD33` | `SPAD00`/`ASPAD00` | `pc_addr[5..0]` | Output (6-bit Program Counter) |
+| North | `Pwr` | `PVDD01` | `VDD` | Power (`5.0 V`) |
+| West | `PAD34` | `SPAD00` | `clk` | Input (System Clock) |
+| West | `PAD35` | `ASPAD00` | `rst_n` | Input (Active-Low Reset) |
+| West | `PAD36` | `SPAD00` | `mode_slow` | Input (`0`=Full Speed, `1`=Slow/Step) |
+| West | `PAD37` | `ASPAD00` | `step_btn` | Input (Manual Single-Step Button) |
+| West | `Pwr` | `PVSS01` | `VSS` | Ground (`0 V`) |
+| West | `PAD38` | `SPAD00` | `ext_rom_en` | Input (`0`=Demo ROM, `1`=External ROM) |
+| West | `PAD39`–`PAD44` | `ASPAD00`/`SPAD00` | `inst_in[0..5]` | Input (External Instruction Bus Lower) |
+| West | `Pwr` | `PVDD01` | `VDD` | Power (`5.0 V`) |
+
+</details>
 
 ---
 
-## Repository Structure & Flow Automation
+## Try It Yourself: RTL Simulation (No PDK Required)
 
-```text
-Pico_RISC8/
-├── 1_rtl/                    # Synthesizable Verilog RTL (pico_risc8.v)
-├── 2_tb/                     # RTL & post-layout SDF testbenches, GTKWave session, pass logs
-├── 3_synthesis/              # Yosys synthesis log and gate-level schematic PNGs
-├── 7_routing/                # OpenROAD detailed routing DRC report
-├── 8_signoff_timing_spef/    # OpenSTA setup/hold/skew/DRV/power signoff reports
-├── 9_gds_cdl/                # Python/KLayout DEF->GDS, CDL->SPICE, full-chip assembly, MD5 & layout PNGs
-├── 10_physical_verification/ # KLayout DRC & LVS verification logs
-├── config/                   # Yosys, SDC, floorplan, PDN, placement, CTS, routing, RCX & STA Tcl scripts
-├── SIGNOFF_REPORT.md         # Full tape-out signoff summary
-└── run_openlane.sh           # End-to-end 12-stage RTL-to-GDSII flow script
+You can compile and run the full RTL self-checking testbench right after cloning using only **Icarus Verilog** (verified automatically via GitHub Actions on every push):
+
+```bash
+git clone https://github.com/INIYA-1010/Pico_RISC8.git
+cd Pico_RISC8
+iverilog -g2005 -Wall -o sim_rtl.vvp 1_rtl/pico_risc8.v 2_tb/tb_pico_risc8.v
+vvp sim_rtl.vvp
+# Optional waveform viewer:
+gtkwave pico_risc8_rtl.vcd
 ```
 
-### Running the Flow Locally (Requires SCL `0.8 µm` CP8D PDK + OpenROAD/Yosys/KLayout)
+### Full Physical Flow (Requires SCL `0.8 µm` CP8D PDK + OpenROAD / Yosys / KLayout)
 ```bash
 ./run_openlane.sh              # Run full automated Stages 1–12 flow
 ./run_openlane.sh --only 1     # Run Yosys synthesis only
 ./run_openlane.sh --gui        # Run flow and open final OS0356 chip GDS in KLayout
 ./run_openlane.sh --netlist    # Open synthesized gate netlist interactively in XDot
+```
+
+---
+
+## Repository Structure
+
+```text
+Pico_RISC8/
+├── .github/workflows/        # Automated Icarus Verilog RTL CI workflow
+├── 1_rtl/                    # Synthesizable Verilog RTL (pico_risc8.v)
+├── 2_tb/                     # RTL & SDF testbenches, GTKWave config, waveform PNG & logs
+├── 3_synthesis/              # Yosys log and synthesized gate visualization PNGs
+├── 7_routing/                # OpenROAD detailed routing DRC report
+├── 8_signoff_timing_spef/    # OpenSTA setup/hold/skew/DRV/power signoff reports
+├── 9_gds_cdl/                # Python/KLayout DEF->GDS, CDL->SPICE, chip assembly, MD5 & previews
+├── 10_physical_verification/ # KLayout DRC & LVS verification logs
+├── config/                   # Yosys, SDC, floorplan, PDN, placement, CTS, routing, RCX & STA scripts
+├── LICENSE                   # MIT License
+├── SIGNOFF_REPORT.md         # Detailed signoff timing, power, DRC & LVS report
+└── run_openlane.sh           # End-to-end 12-stage RTL-to-GDSII flow script
 ```

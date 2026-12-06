@@ -1,0 +1,25 @@
+name: RTL Simulation CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  rtl-simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Compile and run PicoRISC-8 RTL testbench
+        run: |
+          iverilog -g2005 -Wall -o sim_rtl.vvp 1_rtl/pico_risc8.v 2_tb/tb_pico_risc8.v
+          vvp sim_rtl.vvp | tee rtl_sim_ci.log
+          grep -q "PICO_RISC8_RTL_PASS: ALL TESTS PASSED (errors=0)" rtl_sim_ci.log

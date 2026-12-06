@@ -72,7 +72,7 @@ module tb_pico_risc8;
     end
 
     initial begin
-        $dumpfile("/labroot/OpenLane/Pico_RISC8/2_tb/pico_risc8_rtl.vcd");
+        $dumpfile("pico_risc8_rtl.vcd");
         $dumpvars(0, tb_pico_risc8);
     end
 
